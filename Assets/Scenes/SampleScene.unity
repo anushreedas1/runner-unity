@@ -576,6 +576,7 @@ GameObject:
   m_Component:
   - component: {fileID: 448715121}
   - component: {fileID: 448715120}
+  - component: {fileID: 448715122}
   m_Layer: 0
   m_Name: WorldGenerator
   m_TagString: Untagged
@@ -617,10 +618,10 @@ MonoBehaviour:
   powerUpHeight: 1.2
   cliffChance: 0.7
   plankChance: 0.3
-  gates: 0
-  torches: 0
+  gates: 1
+  torches: 1
   fireParticleMaterial: {fileID: 2100000, guid: 0b8fc8f37fda2b342a7cde00fb2a4de1, type: 2}
-  fireLights: 0
+  fireLights: 1
   fireLightIntensity: 3
 --- !u!4 &448715121
 Transform:
@@ -637,6 +638,87 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &448715122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448715119}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc00fb9a078881c40981ac33f15b3592, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelScenery
+  tallProps:
+  - {fileID: 919132149155446097, guid: 03bb87eb27217d94fbc0c84d33f7aa3d, type: 3}
+  - {fileID: 919132149155446097, guid: 01f3918d795cb104e90206162cec9d9b, type: 3}
+  - {fileID: 919132149155446097, guid: 656fa6cee7e09db47bdcb96ad63799b9, type: 3}
+  - {fileID: 919132149155446097, guid: bb888f85dc1e0c44bb7d2dcb5b698ff1, type: 3}
+  - {fileID: 919132149155446097, guid: 6f6fff640ff8afc4ebe6bf1acc210ed6, type: 3}
+  - {fileID: 919132149155446097, guid: 17147a3fdc6ef874ebdbaf0afc8345da, type: 3}
+  smallProps:
+  - {fileID: 919132149155446097, guid: e6b4e3c50fa05db43b45f7588b93767d, type: 3}
+  - {fileID: 919132149155446097, guid: 8b92ed67e103f624daeb907c108df2eb, type: 3}
+  - {fileID: 919132149155446097, guid: 43ea9ed92b14b014e8549f5006482aeb, type: 3}
+  - {fileID: 919132149155446097, guid: 3b54384f9a2082244b56a82688eba999, type: 3}
+  - {fileID: 919132149155446097, guid: b6bd29126b60fb9468c0150f2708c59e, type: 3}
+  - {fileID: 919132149155446097, guid: ea11692e2c3a0464a9794eb611927dad, type: 3}
+  - {fileID: 919132149155446097, guid: 92129057b716857418bf8256bb5dda3b, type: 3}
+  - {fileID: 919132149155446097, guid: 9e1b1a705ddce5540b5c4d58673fa457, type: 3}
+  - {fileID: 919132149155446097, guid: 12cb29d3ea4c4084dacd3005b11f5876, type: 3}
+  - {fileID: 919132149155446097, guid: fffb805665b1be0478be70e3d6574f51, type: 3}
+  - {fileID: 919132149155446097, guid: cb51a6569818c814b8c132ce7ff47427, type: 3}
+  - {fileID: 919132149155446097, guid: a2c4e642819db6649a65cd72fbd73a6c, type: 3}
+  - {fileID: 919132149155446097, guid: a631f1cfe434e5846a3d8513b283f757, type: 3}
+  - {fileID: 919132149155446097, guid: b3869151b28f6024e9f314825b8dc512, type: 3}
+  - {fileID: 919132149155446097, guid: 6566f0028d41fbb45ae3930f89868cca, type: 3}
+  - {fileID: 919132149155446097, guid: 010d2b39242cea94eb7a551e54095879, type: 3}
+  - {fileID: 919132149155446097, guid: f5dfe0ca8a8142744a1b3849aabc3e8b, type: 3}
+  treePieces:
+  - {fileID: 919132149155446097, guid: 1bd1322a9b64d514bb4a733c002fc1a7, type: 3}
+  - {fileID: 919132149155446097, guid: 8e69abba35633c14b8afe1d5a0defe24, type: 3}
+  - {fileID: 919132149155446097, guid: f0a8bac736d9eb3409051e2b5a8e6c65, type: 3}
+  - {fileID: 919132149155446097, guid: e26f6f643fc5abd409a0e737da908e2a, type: 3}
+  structurePieces:
+  - {fileID: 919132149155446097, guid: e51bf13a92c26ea4ab822312d5abab69, type: 3}
+  - {fileID: 919132149155446097, guid: f2a4d668af7060e4c8cfa40021e78dd0, type: 3}
+  - {fileID: 919132149155446097, guid: 77b1eaf3c620c274bbdfbf318b49cac6, type: 3}
+  - {fileID: 919132149155446097, guid: 79dead3cf61fe604a8517863d532af3d, type: 3}
+  - {fileID: 919132149155446097, guid: 04ba6a1cdbf194242a409253a49e463a, type: 3}
+  - {fileID: 919132149155446097, guid: 521bf670f1b01174b8626bf3d095648b, type: 3}
+  - {fileID: 919132149155446097, guid: 1d5bef06d14827c4a81d9eb3889fa3af, type: 3}
+  - {fileID: 919132149155446097, guid: 723fc86fc34686648b820de8906199fc, type: 3}
+  archPieces:
+  - {fileID: 919132149155446097, guid: 776371b431bde2042b2bc6a9f13b1c0f, type: 3}
+  - {fileID: 919132149155446097, guid: afaa79ba459ae8e48beb38cd6dbbf521, type: 3}
+  - {fileID: 919132149155446097, guid: c947fd40fabcd1c49b2de7c7f132321e, type: 3}
+  - {fileID: 919132149155446097, guid: 99d3e479bb22d0a4887ea9cc1d940272, type: 3}
+  - {fileID: 919132149155446097, guid: 373fe9922bf677b449777f640b295942, type: 3}
+  - {fileID: 919132149155446097, guid: 14b9175c77a3fb44a83e14beb6982c1a, type: 3}
+  - {fileID: 919132149155446097, guid: 7a067a604a19b65448eb444ec8df04fe, type: 3}
+  - {fileID: 919132149155446097, guid: 45425269c2adcf5418f09a1806907f1f, type: 3}
+  - {fileID: 919132149155446097, guid: a11a605accc7d8743960f60e085e5358, type: 3}
+  segmentLength: 30
+  trackWidth: 6
+  ledgeChance: 0.5
+  ledgeWidth: 6
+  ledgeLength: 10
+  tallPerLedge: 1
+  smallPerLedge: 2
+  treesPerLedge: 1
+  structuresPerLedge: 1
+  tallSize: {x: 4, y: 7}
+  smallSize: {x: 0.9, y: 1.6}
+  treeSize: {x: 5, y: 8}
+  structureSize: {x: 2.5, y: 4.5}
+  propYOffset: 0
+  archEvery: 4
+  archOffset: 1
+  archSpan: 12
+  archMinHeight: 10
+  archMaxHeight: 16
+  archYOffset: 0
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -718,6 +800,7 @@ MonoBehaviour:
   player: {fileID: 202419316}
   model: {fileID: 1579904351}
   modelHeight: 1.2
+  modelYaw: 0
   farDistance: 4.5
   closeDistance: 2.2
   catchDistance: 1.4

@@ -7,6 +7,7 @@ public class Monster : MonoBehaviour
     [Header("Character model (optional)")]
     [SerializeField] private CharacterAnimator model;
     [SerializeField] private float modelHeight = 1.2f;
+    [SerializeField] private float modelYaw = 0f;
 
     [Header("Chase distances (behind the player)")]
     [SerializeField] private float farDistance = 4.5f;
@@ -27,9 +28,9 @@ public class Monster : MonoBehaviour
 
         if (model != null)
         {
-            // Feet on the ground, facing forward
+            // Feet on the ground, facing the way the monster runs
             model.transform.localPosition = new Vector3(0f, -modelHeight, 0f);
-            model.transform.localRotation = Quaternion.identity;
+            model.transform.localRotation = Quaternion.Euler(0f, modelYaw, 0f);
             model.Play(CharacterAnimator.State.Run);
             return;
         }
