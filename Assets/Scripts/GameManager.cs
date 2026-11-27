@@ -77,14 +77,33 @@ public class GameManager : MonoBehaviour
     public bool DoubleScoreActive => doubleScoreTimer > 0f;
     public float ScoreMultiplier => DoubleScoreActive ? 2f : 1f;
 
+    // Power-up countdowns, for the interface
+    public float MagnetSeconds => Mathf.Max(0f, magnetTimer);
+    public float ShieldSeconds => Mathf.Max(0f, shieldTimer);
+    public float DoubleScoreSeconds => Mathf.Max(0f, doubleScoreTimer);
+    public float MagnetFraction => magnetDuration > 0f ? Mathf.Clamp01(magnetTimer / magnetDuration) : 0f;
+    public float ShieldFraction => shieldDuration > 0f ? Mathf.Clamp01(shieldTimer / shieldDuration) : 0f;
+    public float DoubleScoreFraction => doubleScoreDuration > 0f ? Mathf.Clamp01(doubleScoreTimer / doubleScoreDuration) : 0f;
+
+    public string GameTitle => gameTitle;
+
     public int Distance { get; private set; }
     public int Coins { get; private set; }
     public int Score { get; private set; }
     public int BestScore { get; private set; }
     public int TotalCoins { get; private set; }
+    public bool IsNewBest { get; private set; }
 
     public int SelectedSkin { get; private set; }
     public Color SkinColor => skins[SelectedSkin].Color;
+
+    // Shop, for the interface
+    public int SkinCount => skins.Length;
+    public string SkinName(int index) { return skins[index].Name; }
+    public Color SkinSwatch(int index) { return skins[index].Color; }
+    public int SkinPrice(int index) { return skins[index].Price; }
+    public bool IsSkinOwned(int index) { return IsOwned(index); }
+    public void BuyOrEquip(int index) { BuyOrEquipSkin(index); }
 
     private float startZ;
     private float lastZ;
@@ -169,6 +188,23 @@ public class GameManager : MonoBehaviour
         Score = Mathf.FloorToInt(scoreAccumulator);
     }
 
+    // ---------- Called by the interface ----------
+
+    public void StartGame()
+    {
+        if (State == GameState.Menu) StartRun();
+    }
+
+    public void OpenShop()
+    {
+        if (State == GameState.Menu) State = GameState.Shop;
+    }
+
+    public void CloseShop()
+    {
+        if (State == GameState.Shop) State = GameState.Menu;
+    }
+
     private void StartRun()
     {
         if (player != null)
@@ -179,6 +215,8 @@ public class GameManager : MonoBehaviour
 
         State = GameState.Playing;
     }
+
+    // ---------- Gameplay ----------
 
     public void AddCoin()
     {
@@ -237,7 +275,8 @@ public class GameManager : MonoBehaviour
 
         State = GameState.GameOver;
 
-        if (Score > BestScore)
+        IsNewBest = Score > BestScore && Score > 0;
+        if (IsNewBest)
         {
             BestScore = Score;
             PlayerPrefs.SetInt("BestScore", BestScore);
@@ -317,198 +356,4 @@ public class GameManager : MonoBehaviour
         }
     }
 #endif
-
-    // ---------- UI ----------
-
-    void OnGUI()
-    {
-        // Sizes scale with the screen so it works on a phone too
-        float unit = Mathf.Max(Mathf.Min(Screen.height / 20f, Screen.width / 16f), 12f);
-
-        switch (State)
-        {
-            case GameState.Menu:
-                DrawMenu(unit);
-                break;
-            case GameState.Shop:
-                DrawShop(unit);
-                break;
-            case GameState.Playing:
-                DrawHud(unit);
-                break;
-            case GameState.GameOver:
-                DrawHud(unit);
-                DrawGameOver(unit);
-                break;
-        }
-    }
-
-    private GUIStyle MakeLabel(float fontSize, TextAnchor anchor, Color color)
-    {
-        GUIStyle style = new GUIStyle(GUI.skin.label);
-        style.fontSize = Mathf.RoundToInt(fontSize);
-        style.fontStyle = FontStyle.Bold;
-        style.alignment = anchor;
-        style.wordWrap = true;
-        style.normal.textColor = color;
-        return style;
-    }
-
-    private GUIStyle MakeButton(float fontSize)
-    {
-        GUIStyle style = new GUIStyle(GUI.skin.button);
-        style.fontSize = Mathf.RoundToInt(fontSize);
-        return style;
-    }
-
-    private void DrawMenu(float unit)
-    {
-        float w = Screen.width;
-
-        GUI.Label(new Rect(0f, unit * 2.5f, w, unit * 2.5f), gameTitle,
-            MakeLabel(unit * 1.6f, TextAnchor.MiddleCenter, Color.white));
-
-        GUIStyle info = MakeLabel(unit, TextAnchor.MiddleCenter, Color.white);
-        GUI.Label(new Rect(0f, unit * 5.5f, w, unit * 1.6f), "Coins: " + TotalCoins, info);
-        GUI.Label(new Rect(0f, unit * 7.1f, w, unit * 1.6f), "Best: " + BestScore, info);
-
-        float bw = Mathf.Min(unit * 9f, w * 0.8f);
-        float bx = (w - bw) / 2f;
-        GUIStyle button = MakeButton(unit);
-
-        if (GUI.Button(new Rect(bx, unit * 9.5f, bw, unit * 2.2f), "PLAY", button))
-        {
-            StartRun();
-        }
-
-        if (GUI.Button(new Rect(bx, unit * 12.5f, bw, unit * 2.2f), "SHOP", button))
-        {
-            State = GameState.Shop;
-        }
-
-        GUI.Label(new Rect(w * 0.1f, unit * 16f, w * 0.8f, unit * 2.5f),
-            "Swipe or use the arrow keys to move, jump and slide",
-            MakeLabel(unit * 0.6f, TextAnchor.UpperCenter, new Color(1f, 1f, 1f, 0.8f)));
-    }
-
-    private void DrawShop(float unit)
-    {
-        float panelW = Mathf.Min(Screen.width * 0.92f, unit * 17f);
-        float panelH = unit * 15.5f;
-
-        // In landscape the panel sits on the right so you can still see your runner
-        float panelX = Screen.width > Screen.height
-            ? Screen.width - panelW - unit
-            : (Screen.width - panelW) / 2f;
-        float panelY = (Screen.height - panelH) / 2f;
-
-        GUI.Box(new Rect(panelX, panelY, panelW, panelH), GUIContent.none);
-
-        GUI.Label(new Rect(panelX, panelY + unit * 0.4f, panelW, unit * 1.6f), "SHOP",
-            MakeLabel(unit, TextAnchor.MiddleCenter, Color.white));
-        GUI.Label(new Rect(panelX, panelY + unit * 2.0f, panelW, unit * 1.4f), "Coins: " + TotalCoins,
-            MakeLabel(unit * 0.9f, TextAnchor.MiddleCenter, new Color(1f, 0.84f, 0f)));
-
-        float pad = unit * 0.5f;
-        float rowH = unit * 1.65f;
-        float firstRowY = panelY + unit * 3.6f;
-
-        GUIStyle nameStyle = MakeLabel(unit * 0.8f, TextAnchor.MiddleLeft, Color.white);
-        GUIStyle buttonStyle = MakeButton(unit * 0.7f);
-        float buttonW = panelW * 0.36f;
-
-        for (int i = 0; i < skins.Length; i++)
-        {
-            float ry = firstRowY + i * rowH;
-            bool owned = IsOwned(i);
-            bool selected = (i == SelectedSkin);
-
-            // Color swatch
-            Color previous = GUI.color;
-            GUI.color = skins[i].Color;
-            GUI.DrawTexture(new Rect(panelX + pad, ry + unit * 0.2f, unit * 1.2f, unit * 1.2f), Texture2D.whiteTexture);
-            GUI.color = previous;
-
-            GUI.Label(new Rect(panelX + pad + unit * 1.6f, ry, panelW * 0.38f, unit * 1.6f), skins[i].Name, nameStyle);
-
-            string label;
-            if (owned) label = selected ? "Equipped" : "Equip";
-            else label = "Buy " + skins[i].Price;
-
-            GUI.enabled = owned ? !selected : TotalCoins >= skins[i].Price;
-
-            Rect buttonRect = new Rect(panelX + panelW - pad - buttonW, ry + unit * 0.1f, buttonW, unit * 1.4f);
-            if (GUI.Button(buttonRect, label, buttonStyle))
-            {
-                BuyOrEquipSkin(i);
-            }
-
-            GUI.enabled = true;
-        }
-
-        float backY = firstRowY + skins.Length * rowH + unit * 0.2f;
-        if (GUI.Button(new Rect(panelX + panelW * 0.25f, backY, panelW * 0.5f, unit * 1.6f), "Back", MakeButton(unit * 0.8f)))
-        {
-            State = GameState.Menu;
-        }
-    }
-
-    private void DrawHud(float unit)
-    {
-        GUIStyle hud = MakeLabel(unit, TextAnchor.UpperLeft, Color.white);
-
-        GUI.Label(new Rect(unit, unit * 0.5f, Screen.width, unit * 1.6f), "Score: " + Score, hud);
-        GUI.Label(new Rect(unit, unit * 1.9f, Screen.width, unit * 1.6f), "Coins: " + Coins, hud);
-        GUI.Label(new Rect(unit, unit * 3.3f, Screen.width, unit * 1.6f), "Best: " + BestScore, hud);
-
-        if (State != GameState.Playing) return;
-
-        if (IsStumbled)
-        {
-            GUI.Label(new Rect(0f, unit * 0.5f, Screen.width, unit * 1.6f), "MONSTER IS CLOSE!",
-                MakeLabel(unit, TextAnchor.MiddleCenter, new Color(1f, 0.3f, 0.3f)));
-        }
-
-        // Active power-ups, top right
-        float y = unit * 0.5f;
-        if (MagnetActive) DrawPowerUpLabel(ref y, unit, "MAGNET", magnetTimer, new Color(1f, 0.35f, 0.35f));
-        if (ShieldActive) DrawPowerUpLabel(ref y, unit, "SHIELD", shieldTimer, new Color(0.3f, 0.9f, 1f));
-        if (DoubleScoreActive) DrawPowerUpLabel(ref y, unit, "2X POINTS", doubleScoreTimer, new Color(0.4f, 1f, 0.4f));
-    }
-
-    private void DrawPowerUpLabel(ref float y, float unit, string label, float timeLeft, Color color)
-    {
-        GUIStyle style = MakeLabel(unit, TextAnchor.UpperRight, color);
-        GUI.Label(new Rect(0f, y, Screen.width - unit, unit * 1.6f), label + " " + Mathf.CeilToInt(timeLeft) + "s", style);
-        y += unit * 1.4f;
-    }
-
-    private void DrawGameOver(float unit)
-    {
-        float panelW = Mathf.Min(Screen.width * 0.8f, unit * 16f);
-        float panelH = unit * 13f;
-        float panelX = (Screen.width - panelW) / 2f;
-        float panelY = (Screen.height - panelH) / 2f;
-
-        GUI.Box(new Rect(panelX, panelY, panelW, panelH), GUIContent.none);
-
-        GUIStyle centered = MakeLabel(unit, TextAnchor.MiddleCenter, Color.white);
-
-        GUI.Label(new Rect(panelX, panelY + unit * 0.5f, panelW, unit * 2f), "CAUGHT!", centered);
-        GUI.Label(new Rect(panelX, panelY + unit * 2.5f, panelW, unit * 1.6f), "Score: " + Score, centered);
-        GUI.Label(new Rect(panelX, panelY + unit * 4.0f, panelW, unit * 1.6f), "Coins: " + Coins, centered);
-        GUI.Label(new Rect(panelX, panelY + unit * 5.5f, panelW, unit * 1.6f), "Best: " + BestScore, centered);
-
-        GUIStyle button = MakeButton(unit);
-
-        if (GUI.Button(new Rect(panelX + panelW * 0.2f, panelY + unit * 7.6f, panelW * 0.6f, unit * 2f), "Restart", button))
-        {
-            Restart();
-        }
-
-        if (GUI.Button(new Rect(panelX + panelW * 0.2f, panelY + unit * 10.4f, panelW * 0.6f, unit * 2f), "Menu", button))
-        {
-            GoToMenu();
-        }
-    }
 }

@@ -54,6 +54,24 @@ public class SoundManager : MonoBehaviour
     private bool previousStumbled;
     private bool previousShield;
 
+    // Used by the interface's sound button
+    public static bool IsMuted
+    {
+        get { return Instance != null && Instance.muted; }
+    }
+
+    public static void ToggleMute()
+    {
+        if (Instance == null) return;
+
+        Instance.muted = !Instance.muted;
+        PlayerPrefs.SetInt("Muted", Instance.muted ? 1 : 0);
+        PlayerPrefs.Save();
+        Instance.ApplyMute();
+
+        if (!Instance.muted) Instance.PlayInternal(Sfx.Click);
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoCreate()
     {
@@ -383,31 +401,6 @@ public class SoundManager : MonoBehaviour
             float envelope = attack * Mathf.Pow(1f - t, decayPower);
 
             buffer[index] += last * envelope * volume;
-        }
-    }
-
-    // ---------- Sound on/off button (menu only) ----------
-
-    void OnGUI()
-    {
-        GameManager gm = GameManager.Instance;
-        if (gm == null || gm.State != GameState.Menu) return;
-
-        float unit = Mathf.Max(Mathf.Min(Screen.height / 20f, Screen.width / 16f), 12f);
-
-        GUIStyle style = new GUIStyle(GUI.skin.button);
-        style.fontSize = Mathf.RoundToInt(unit * 0.7f);
-
-        Rect rect = new Rect(Screen.width - unit * 7f, Screen.height - unit * 2.4f, unit * 6f, unit * 1.7f);
-
-        if (GUI.Button(rect, muted ? "Sound: OFF" : "Sound: ON", style))
-        {
-            muted = !muted;
-            PlayerPrefs.SetInt("Muted", muted ? 1 : 0);
-            PlayerPrefs.Save();
-            ApplyMute();
-
-            if (!muted) PlayInternal(Sfx.Click);
         }
     }
 }
