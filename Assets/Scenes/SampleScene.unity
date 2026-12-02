@@ -577,6 +577,7 @@ GameObject:
   - component: {fileID: 448715121}
   - component: {fileID: 448715120}
   - component: {fileID: 448715122}
+  - component: {fileID: 448715123}
   m_Layer: 0
   m_Name: WorldGenerator
   m_TagString: Untagged
@@ -616,7 +617,7 @@ MonoBehaviour:
   powerUpChance: 0.35
   powerUpZ: 1
   powerUpHeight: 1.2
-  cliffChance: 0.7
+  cliffChance: 0
   plankChance: 0.3
   gates: 1
   torches: 1
@@ -715,10 +716,46 @@ MonoBehaviour:
   propYOffset: 0
   archEvery: 4
   archOffset: 1
-  archSpan: 12
+  archWidth: 9.6
   archMinHeight: 10
   archMaxHeight: 16
   archYOffset: 0
+  gatePiers: 1
+--- !u!114 &448715123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448715119}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518a9aab00173af41941d20c5de130c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CanyonScenery
+  segmentLength: 30
+  trackWidth: 6
+  replaceOldCliffs: 1
+  nearDistance: 4
+  nearTop: 26
+  nearTopVariation: 8
+  nearDetail: 1
+  nearBulge: 4
+  nearSetback: 1.3
+  useMiddleWall: 1
+  middleDistance: 20
+  middleTop: 46
+  middleTopVariation: 12
+  middleDetail: 1.6
+  middleBulge: 8
+  middleSetback: 2
+  useFarWall: 1
+  farDistance: 48
+  farTop: 72
+  farTopVariation: 20
+  farDetail: 3
+  farBulge: 14
+  farSetback: 3
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

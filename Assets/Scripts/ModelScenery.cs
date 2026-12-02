@@ -10,6 +10,8 @@ using UnityEngine.Rendering;
 // Every piece keeps the turn its file gives it, is resized so its longest side is the wanted
 // size, and is stood on the ledge, so it does not matter how big the pieces are in the pack,
 // or where their centre point is.
+//
+// Arches and gates stand on stone piers that go down into the mist, so they never hang in the air.
 public class ModelScenery : MonoBehaviour
 {
     [Header("Pieces from the pack (drag them in)")]
@@ -42,10 +44,13 @@ public class ModelScenery : MonoBehaviour
     [Header("Arches over the path")]
     [SerializeField] private int archEvery = 4;
     [SerializeField] private int archOffset = 1;
-    [SerializeField] private float archSpan = 9f;
+    [SerializeField] private float archWidth = 9.6f;
     [SerializeField] private float archMinHeight = 10f;
     [SerializeField] private float archMaxHeight = 16f;
     [SerializeField] private float archYOffset = 0f;
+
+    [Header("Stone piers under the gates (untick if you turned Gates off)")]
+    [SerializeField] private bool gatePiers = true;
 
     // Sections that have already been decorated
     private readonly HashSet<Transform> seen = new HashSet<Transform>();
@@ -81,7 +86,7 @@ public class ModelScenery : MonoBehaviour
 
     void Update()
     {
-        if (!ready || !HasPieces()) return;
+        if (!ready) return;
 
         // Each new section of track is a child of this object
         for (int i = 0; i < transform.childCount; i++)
@@ -99,38 +104,50 @@ public class ModelScenery : MonoBehaviour
         }
     }
 
-    private bool HasPieces()
-    {
-        return Has(tallProps) || Has(smallProps) || Has(treePieces) || Has(structurePieces) || Has(archPieces);
-    }
-
     private static bool Has(GameObject[] pieces)
     {
         return pieces != null && pieces.Length > 0;
     }
 
+    private bool HasLedgePieces()
+    {
+        return Has(tallProps) || Has(smallProps) || Has(treePieces) || Has(structurePieces);
+    }
+
     private void Decorate(Transform segment)
     {
+        float halfTrack = trackWidth / 2f;
+
         // Sections are named "Segment 0", "Segment 1" and so on
         int index = 0;
         bool hasIndex = segment.name.Length > 8 && int.TryParse(segment.name.Substring(8), out index);
 
         // Two ledge spots on each side of the path
-        for (int side = -1; side <= 1; side += 2)
+        if (HasLedgePieces())
         {
-            for (int slot = 0; slot < 2; slot++)
+            for (int side = -1; side <= 1; side += 2)
             {
-                if (Random.value > ledgeChance) continue;
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    if (Random.value > ledgeChance) continue;
 
-                float z = segmentLength * (slot == 0 ? 0.25f : 0.75f);
-                SpawnLedge(segment, side, z);
+                    float z = segmentLength * (slot == 0 ? 0.25f : 0.75f);
+                    SpawnLedge(segment, side, z);
+                }
             }
         }
 
         // A ruined arch over the path
-        if (hasIndex && archEvery > 0 && index % archEvery == archOffset)
+        if (hasIndex && Has(archPieces) && archEvery > 0 && index % archEvery == archOffset)
         {
             SpawnArch(segment);
+        }
+
+        // The stone gates are built by the WorldGenerator on every fourth section.
+        // Give their pillars piers to stand on.
+        if (gatePiers && hasIndex && index % 4 == 3)
+        {
+            SpawnPiers(segment, 0f, halfTrack + 1.4f, 2.6f, segmentLength * 0.5f);
         }
     }
 
@@ -144,12 +161,12 @@ public class ModelScenery : MonoBehaviour
         ledge.transform.localPosition = new Vector3(x, 0f, z);
         Transform t = ledge.transform;
 
-        // Stone slab, with a dark mass of rock hanging underneath it
+        // Stone slab, with a deep mass of rock beneath it, so it looks like part of the cliff
         Piece(t, MeshFactory.GetBox(new Vector3(ledgeWidth, 1f, ledgeLength), 6f),
             new Vector3(0f, -0.5f, 0f), ledgeMaterial);
 
-        Piece(t, MeshFactory.GetBox(new Vector3(ledgeWidth * 0.7f, 10f, ledgeLength * 0.7f), 6f),
-            new Vector3(0f, -6f, 0f), ledgeBaseMaterial);
+        Piece(t, MeshFactory.GetBox(new Vector3(ledgeWidth * 0.9f, 24f, ledgeLength * 0.9f), 6f),
+            new Vector3(0f, -13f, 0f), ledgeBaseMaterial);
 
         PlaceSome(t, side, structurePieces, structuresPerLedge, structureSize);
         PlaceSome(t, side, tallProps, tallPerLedge, tallSize);
@@ -221,8 +238,6 @@ public class ModelScenery : MonoBehaviour
 
     private void SpawnArch(Transform segment)
     {
-        if (!Has(archPieces)) return;
-
         GameObject prefab = archPieces[Random.Range(0, archPieces.Length)];
         if (prefab == null) return;
 
@@ -249,16 +264,20 @@ public class ModelScenery : MonoBehaviour
             TryGetBounds(arch, out bounds);
         }
 
-        float width = Mathf.Max(0.01f, bounds.size.x);
-        float height = Mathf.Max(0.01f, bounds.size.y);
+        // Make it as wide as the wanted width, but not taller than the maximum
+        float factor = archWidth / Mathf.Max(0.01f, bounds.size.x);
+        float archHeight = bounds.size.y * factor;
 
-        // Wide enough to span the path, and tall enough for the camera to pass under
-        float factor = Mathf.Max(archSpan / width, archMinHeight / height);
-        factor = Mathf.Min(factor, archMaxHeight / height);
+        if (archHeight > archMaxHeight) factor *= archMaxHeight / archHeight;
+
         arch.transform.localScale = baseScale * factor;
-
         TryGetBounds(arch, out bounds);
-        Vector3 target = segment.TransformPoint(new Vector3(0f, archYOffset, segmentLength * 0.5f));
+
+        // If it is not tall enough for the camera to pass under, lift it, and the piers lift with it
+        float lift = Mathf.Max(0f, archMinHeight - bounds.size.y);
+        float bottom = archYOffset + lift;
+
+        Vector3 target = segment.TransformPoint(new Vector3(0f, bottom, segmentLength * 0.5f));
 
         arch.transform.position += new Vector3(
             target.x - bounds.center.x,
@@ -266,6 +285,22 @@ public class ModelScenery : MonoBehaviour
             target.z - bounds.center.z);
 
         Tidy(arch);
+
+        // Stone piers under both legs, going down into the mist
+        SpawnPiers(segment, bottom, trackWidth / 2f + 1.5f, 2.4f, segmentLength * 0.5f);
+    }
+
+    // Two stone piers, one each side of the path, from deep in the mist up to topY
+    private void SpawnPiers(Transform segment, float topY, float x, float size, float z)
+    {
+        const float depth = 40f;
+        float height = topY + depth;
+
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Piece(segment, MeshFactory.GetBox(new Vector3(size, height, size), 6f),
+                new Vector3(side * x, topY - height / 2f, z), ledgeBaseMaterial);
+        }
     }
 
     // The combined size of everything drawn by a piece
