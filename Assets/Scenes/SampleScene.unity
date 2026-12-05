@@ -280,8 +280,8 @@ MonoBehaviour:
   characterYOffset: 0
   characterYaw: 0
   laneDistance: 2
-  laneChangeSpeed: 12
-  jumpForce: 12
+  laneChangeSpeed: 16
+  jumpForce: 13
   gravity: 30
   slideDuration: 0.8
   slideColliderHeight: 1
@@ -348,7 +348,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 70
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -600,13 +600,13 @@ MonoBehaviour:
   player: {fileID: 202419316}
   segmentLength: 30
   trackWidth: 6
-  segmentsAhead: 4
+  segmentsAhead: 3
   despawnDistanceBehind: 30
   laneDistance: 2
   safeSegments: 2
   rowPositions:
-  - 10
-  - 20
+  - 8
+  - 22
   coinGroupPositions:
   - 5
   - 15
@@ -622,7 +622,7 @@ MonoBehaviour:
   gates: 1
   torches: 1
   fireParticleMaterial: {fileID: 2100000, guid: 0b8fc8f37fda2b342a7cde00fb2a4de1, type: 2}
-  fireLights: 1
+  fireLights: 0
   fireLightIntensity: 3
 --- !u!4 &448715121
 Transform:
@@ -736,6 +736,7 @@ MonoBehaviour:
   segmentLength: 30
   trackWidth: 6
   replaceOldCliffs: 1
+  mobileDetailMultiplier: 2.5
   nearDistance: 4
   nearTop: 26
   nearTopVariation: 8
@@ -749,7 +750,7 @@ MonoBehaviour:
   middleDetail: 1.6
   middleBulge: 8
   middleSetback: 2
-  useFarWall: 1
+  useFarWall: 0
   farDistance: 48
   farTop: 72
   farTopVariation: 20
@@ -838,10 +839,14 @@ MonoBehaviour:
   model: {fileID: 1579904351}
   modelHeight: 1.2
   modelYaw: 0
-  farDistance: 4.5
-  closeDistance: 2.2
-  catchDistance: 1.4
+  menuDistance: 4.5
+  hiddenDistance: 9.5
+  peekDistance: 5.4
+  stumbleDistance: 4
+  caughtDistance: 3.4
+  peekAfterSeconds: 20
   approachSpeed: 6
+  caughtRushSpeed: 14
   sideFollowSpeed: 8
 --- !u!4 &1346281581
 Transform:
@@ -979,9 +984,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   player: {fileID: 202419316}
   gameTitle: ENDLESS RUNNER
-  startSpeed: 11
-  maxSpeed: 24
-  speedIncreasePerSecond: 0.1
+  startSpeed: 14
+  maxSpeed: 30
+  speedIncreasePerSecond: 0.12
   stumbledSpeedFactor: 0.85
   invulnerableTime: 1.5
   recoveryTime: 8

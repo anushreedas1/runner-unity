@@ -4,7 +4,8 @@ using UnityEngine.Rendering;
 
 // Builds tall cliff walls on both sides of the path, in three rows: a near wall that meets the
 // ledges, a taller middle wall, and far mountains. Put this on the same object as WorldGenerator.
-// It watches for each new section of track and adds a stretch of wall to it.
+// It watches for each new section of track and adds a stretch of wall to it. The walls are built
+// a little at a time, so the game never freezes while it does it.
 public class CanyonScenery : MonoBehaviour
 {
     [Header("Must match the WorldGenerator")]
@@ -13,6 +14,9 @@ public class CanyonScenery : MonoBehaviour
 
     [Header("Replace the old flat cliffs")]
     [SerializeField] private bool replaceOldCliffs = true;
+
+    [Header("Phones")]
+    [SerializeField] private float mobileDetailMultiplier = 1.6f;
 
     [Header("Near wall (meets the ledges)")]
     [SerializeField] private float nearDistance = 2.8f;
@@ -70,16 +74,19 @@ public class CanyonScenery : MonoBehaviour
         if (wallMaterial.HasProperty("_Smoothness")) wallMaterial.SetFloat("_Smoothness", 0.05f);
         if (wallMaterial.HasProperty("_Metallic")) wallMaterial.SetFloat("_Metallic", 0f);
 
-        AddRow(nearDistance, nearTop, nearTopVariation, nearDetail, nearBulge, nearSetback, 11);
+        // Phones get bigger squares, which means far fewer triangles
+        float detailScale = Application.isMobilePlatform ? mobileDetailMultiplier : 1f;
+
+        AddRow(nearDistance, nearTop, nearTopVariation, nearDetail * detailScale, nearBulge, nearSetback, 11);
 
         if (useMiddleWall)
         {
-            AddRow(middleDistance, middleTop, middleTopVariation, middleDetail, middleBulge, middleSetback, 23);
+            AddRow(middleDistance, middleTop, middleTopVariation, middleDetail * detailScale, middleBulge, middleSetback, 23);
         }
 
         if (useFarWall)
         {
-            AddRow(farDistance, farTop, farTopVariation, farDetail, farBulge, farSetback, 37);
+            AddRow(farDistance, farTop, farTopVariation, farDetail * detailScale, farBulge, farSetback, 37);
         }
 
         ready = true;
@@ -138,15 +145,22 @@ public class CanyonScenery : MonoBehaviour
         float halfTrack = trackWidth / 2f;
         float startZ = segment.position.z;
 
+        // Each wall is built in its own job, so a frame never has to build them all
         for (int r = 0; r < rightRows.Count; r++)
         {
-            BuildWall(segment, 1, halfTrack, startZ, rightRows[r]);
-            BuildWall(segment, -1, halfTrack, startZ, leftRows[r]);
+            CliffWallFactory.Row rightRow = rightRows[r];
+            CliffWallFactory.Row leftRow = leftRows[r];
+
+            WorkQueue.Add(() => BuildWall(segment, 1, halfTrack, startZ, rightRow));
+            WorkQueue.Add(() => BuildWall(segment, -1, halfTrack, startZ, leftRow));
         }
     }
 
     private void BuildWall(Transform segment, int side, float halfTrack, float startZ, CliffWallFactory.Row row)
     {
+        // The section may have been removed while it waited in line
+        if (segment == null) return;
+
         Mesh mesh = CliffWallFactory.Build(side, halfTrack, startZ, segmentLength, row);
 
         GameObject piece = new GameObject("Cliff Wall");

@@ -7,6 +7,8 @@ using UnityEngine.Rendering;
 // and adds stone ledges beside it, with ruins and props standing on them, plus the
 // occasional arch over the path. Nothing here touches the path or the obstacles.
 //
+// The work is done a little at a time, so the game never freezes while it builds the scenery.
+//
 // Every piece keeps the turn its file gives it, is resized so its longest side is the wanted
 // size, and is stood on the ledge, so it does not matter how big the pieces are in the pack,
 // or where their centre point is.
@@ -114,6 +116,7 @@ public class ModelScenery : MonoBehaviour
         return Has(tallProps) || Has(smallProps) || Has(treePieces) || Has(structurePieces);
     }
 
+    // Decides what this section gets, and puts each job in line to be done a little at a time
     private void Decorate(Transform segment)
     {
         float halfTrack = trackWidth / 2f;
@@ -131,8 +134,10 @@ public class ModelScenery : MonoBehaviour
                 {
                     if (Random.value > ledgeChance) continue;
 
-                    float z = segmentLength * (slot == 0 ? 0.25f : 0.75f);
-                    SpawnLedge(segment, side, z);
+                    int ledgeSide = side;
+                    float ledgeZ = segmentLength * (slot == 0 ? 0.25f : 0.75f);
+
+                    WorkQueue.Add(() => SpawnLedge(segment, ledgeSide, ledgeZ));
                 }
             }
         }
@@ -140,19 +145,22 @@ public class ModelScenery : MonoBehaviour
         // A ruined arch over the path
         if (hasIndex && Has(archPieces) && archEvery > 0 && index % archEvery == archOffset)
         {
-            SpawnArch(segment);
+            WorkQueue.Add(() => SpawnArch(segment));
         }
 
         // The stone gates are built by the WorldGenerator on every fourth section.
         // Give their pillars piers to stand on.
         if (gatePiers && hasIndex && index % 4 == 3)
         {
-            SpawnPiers(segment, 0f, halfTrack + 1.4f, 2.6f, segmentLength * 0.5f);
+            WorkQueue.Add(() => SpawnPiers(segment, 0f, halfTrack + 1.4f, 2.6f, segmentLength * 0.5f));
         }
     }
 
     private void SpawnLedge(Transform segment, int side, float z)
     {
+        // The section may have been removed while it waited in line
+        if (segment == null) return;
+
         float halfTrack = trackWidth / 2f;
         float x = side * (halfTrack + 0.6f + ledgeWidth / 2f);
 
@@ -238,6 +246,8 @@ public class ModelScenery : MonoBehaviour
 
     private void SpawnArch(Transform segment)
     {
+        if (segment == null || !Has(archPieces)) return;
+
         GameObject prefab = archPieces[Random.Range(0, archPieces.Length)];
         if (prefab == null) return;
 
@@ -293,6 +303,8 @@ public class ModelScenery : MonoBehaviour
     // Two stone piers, one each side of the path, from deep in the mist up to topY
     private void SpawnPiers(Transform segment, float topY, float x, float size, float z)
     {
+        if (segment == null) return;
+
         const float depth = 40f;
         float height = topY + depth;
 

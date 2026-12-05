@@ -9,22 +9,34 @@ public class Monster : MonoBehaviour
     [SerializeField] private float modelHeight = 1.2f;
     [SerializeField] private float modelYaw = 0f;
 
-    [Header("Chase distances (behind the player)")]
-    [SerializeField] private float farDistance = 4.5f;
-    [SerializeField] private float closeDistance = 2.2f;
-    [SerializeField] private float catchDistance = 1.4f;
+    [Header("How far behind the hero it runs")]
+    [Tooltip("On the home screen and in the shop")]
+    [SerializeField] private float menuDistance = 4.5f;
+    [Tooltip("Behind the camera, so you can't see it")]
+    [SerializeField] private float hiddenDistance = 9.5f;
+    [Tooltip("Only its head and shoulders show at the bottom of the screen")]
+    [SerializeField] private float peekDistance = 5.4f;
+    [Tooltip("Right behind you, after a stumble")]
+    [SerializeField] private float stumbleDistance = 4f;
+    [Tooltip("Fully in view when you are caught")]
+    [SerializeField] private float caughtDistance = 3.4f;
+    [SerializeField] private float peekAfterSeconds = 20f;
 
     [Header("Speeds")]
     [SerializeField] private float approachSpeed = 6f;
+    [SerializeField] private float caughtRushSpeed = 14f;
     [SerializeField] private float sideFollowSpeed = 8f;
 
     private float currentDistance;
+    private float runTime;
     private Material templateMaterial;
     private bool modelIdle;
 
     void Start()
     {
-        currentDistance = farDistance;
+        // On a restart the run begins at once, so it starts out of sight. Otherwise it starts on show.
+        GameManager gm = GameManager.Instance;
+        currentDistance = (gm != null && gm.IsPlaying) ? hiddenDistance : menuDistance;
 
         if (model != null)
         {
@@ -51,14 +63,38 @@ public class Monster : MonoBehaviour
 
         GameManager gm = GameManager.Instance;
 
-        float targetDistance = farDistance;
+        float targetDistance = menuDistance;
+        float speed = approachSpeed;
+
         if (gm != null)
         {
-            if (gm.IsGameOver) targetDistance = catchDistance;
-            else if (gm.IsStumbled) targetDistance = closeDistance;
+            if (gm.IsGameOver)
+            {
+                targetDistance = caughtDistance;
+                speed = caughtRushSpeed;
+            }
+            else if (gm.IsPlaying)
+            {
+                runTime += Time.deltaTime;
+
+                if (gm.IsStumbled)
+                {
+                    targetDistance = stumbleDistance;
+                }
+                else if (runTime > peekAfterSeconds)
+                {
+                    // After a while it creeps into view and sways a little
+                    targetDistance = peekDistance + Mathf.Sin(Time.time * 1.3f) * 0.35f;
+                }
+                else
+                {
+                    // Early in the run it stays out of sight
+                    targetDistance = hiddenDistance;
+                }
+            }
         }
 
-        currentDistance = Mathf.MoveTowards(currentDistance, targetDistance, approachSpeed * Time.deltaTime);
+        currentDistance = Mathf.MoveTowards(currentDistance, targetDistance, speed * Time.deltaTime);
 
         // A little running bob for the simple shape (a model already bobs by itself)
         float bob = model == null ? Mathf.Sin(Time.time * 12f) * 0.1f : 0f;
