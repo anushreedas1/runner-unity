@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
-// The game's interface: menu, shop, in-game display and game over screen.
+// The game's interface: menu, shop, in-game display, pause menu and game over screen.
 // It builds itself with code when the game starts, so nothing needs to be added to the scene.
 //
 // The screens are designed for a portrait phone (1080 x 1920). On any other shape of window,
@@ -18,6 +18,9 @@ public class GameUI : MonoBehaviour
 
     private const float DesignWidth = 1080f;
     private const float DesignHeight = 1920f;
+
+    // Power-up pills hang below the pause button
+    private const float PillTop = -250f;
 
     // Colours
     private static readonly Color Gold = new Color(0.91f, 0.73f, 0.33f);
@@ -67,6 +70,9 @@ public class GameUI : MonoBehaviour
     private CanvasGroup shopGroup;
     private CanvasGroup hudGroup;
     private CanvasGroup gameOverGroup;
+    private CanvasGroup pauseButtonGroup;
+    private CanvasGroup pauseGroup;
+    private CanvasGroup countdownGroup;
 
     // Menu
     private Text titleText;
@@ -94,6 +100,15 @@ public class GameUI : MonoBehaviour
     private int lastCoins = -1;
     private int lastBest = -1;
     private float coinPunch;
+
+    // Pause menu and countdown
+    private Text pauseScore;
+    private CoinChip pauseCoins;
+    private Text pauseSoundLabel;
+    private RectTransform countdownRoot;
+    private Text countdownText;
+    private int shownPauseScore = -1;
+    private int shownCountdown = -1;
 
     // Game over
     private Text gameOverScore;
@@ -132,6 +147,7 @@ public class GameUI : MonoBehaviour
         BuildShop();
         BuildHud();
         BuildGameOver();
+        BuildPause();
 
         FitToScreen();
         ApplySafeArea();
@@ -148,10 +164,16 @@ public class GameUI : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         GameState state = gm.State;
 
+        bool playing = state == GameState.Playing;
+
         Fade(menuGroup, state == GameState.Menu, dt);
         Fade(shopGroup, state == GameState.Shop, dt);
-        Fade(hudGroup, state == GameState.Playing || state == GameState.GameOver, dt);
+        Fade(hudGroup, playing || state == GameState.GameOver, dt);
         Fade(gameOverGroup, state == GameState.GameOver, dt);
+
+        Fade(pauseButtonGroup, playing && !gm.IsPaused, dt);
+        Fade(pauseGroup, playing && gm.IsPaused && !gm.IsResuming, dt);
+        Fade(countdownGroup, playing && gm.IsResuming, dt);
 
         if (state != GameState.GameOver) gameOverFilled = false;
 
@@ -171,6 +193,9 @@ public class GameUI : MonoBehaviour
                 UpdateGameOver(gm);
                 break;
         }
+
+        if (pauseGroup.alpha > 0f) UpdatePauseMenu(gm);
+        if (countdownGroup.alpha > 0f) UpdateCountdown(gm);
     }
 
     private static void Fade(CanvasGroup group, bool show, float dt)
@@ -428,10 +453,10 @@ public class GameUI : MonoBehaviour
             new Vector2(0f, 1f), new Vector2(190f, -320f), new Vector2(320f, 50f), TextAnchor.MiddleCenter);
 
         // Warning when the monster is close
-        warningRoot = NewPanel("Warning", h, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(760f, 110f),
+        warningRoot = NewPanel("Warning", h, new Vector2(0.5f, 1f), new Vector2(0f, -135f), new Vector2(680f, 110f),
             new Color(0.45f, 0.06f, 0.06f, 0.92f), Danger);
-        AddLabel(warningRoot, "Text", "MONSTER IS CLOSE!", 54, Color.white,
-            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740f, 100f), TextAnchor.MiddleCenter);
+        AddLabel(warningRoot, "Text", "MONSTER IS CLOSE!", 50, Color.white,
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(660f, 100f), TextAnchor.MiddleCenter);
         warningGroup = warningRoot.gameObject.AddComponent<CanvasGroup>();
         warningGroup.alpha = 0f;
         warningRoot.gameObject.SetActive(false);
@@ -444,7 +469,7 @@ public class GameUI : MonoBehaviour
 
     private PowerPill AddPill(Transform parent, string name, Sprite icon, string iconText, Color color)
     {
-        RectTransform root = NewPanel(name, parent, new Vector2(1f, 1f), new Vector2(-195f, -85f),
+        RectTransform root = NewPanel(name, parent, new Vector2(1f, 1f), new Vector2(-195f, PillTop),
             new Vector2(330f, 110f), PanelDark, color);
 
         RectTransform iconRect = NewRect("Icon", root, new Vector2(0.5f, 0.5f), new Vector2(-115f, 0f), new Vector2(80f, 80f));
@@ -512,7 +537,7 @@ public class GameUI : MonoBehaviour
         if (warningRoot.gameObject.activeSelf != warningVisible) warningRoot.gameObject.SetActive(warningVisible);
         warningRoot.localScale = Vector3.one * (1f + 0.04f * Mathf.Sin(Time.unscaledTime * 10f));
 
-        // Power-ups stack from the top right
+        // Power-ups stack from the top right, under the pause button
         int slot = 0;
         slot = UpdatePill(magnetPill, gm.MagnetActive, gm.MagnetFraction, gm.MagnetSeconds, slot);
         slot = UpdatePill(shieldPill, gm.ShieldActive, gm.ShieldFraction, gm.ShieldSeconds, slot);
@@ -524,7 +549,7 @@ public class GameUI : MonoBehaviour
         if (pill.Root.gameObject.activeSelf != active) pill.Root.gameObject.SetActive(active);
         if (!active) return slot;
 
-        pill.Root.anchoredPosition = new Vector2(-195f, -85f - slot * 125f);
+        pill.Root.anchoredPosition = new Vector2(-195f, PillTop - slot * 125f);
         pill.Fill.fillAmount = fraction;
 
         int whole = Mathf.CeilToInt(seconds);
@@ -535,6 +560,133 @@ public class GameUI : MonoBehaviour
         }
 
         return slot + 1;
+    }
+
+    // ---------- Pause button, pause menu and countdown ----------
+
+    private void BuildPause()
+    {
+        // The round pause button, top right
+        pauseButtonGroup = NewGroup("PauseButton");
+        AddPauseButton(pauseButtonGroup.transform, () =>
+        {
+            GameManager g = GameManager.Instance;
+            if (g == null) return;
+
+            SoundManager.Play(SoundManager.Sfx.Click);
+            g.Pause();
+        });
+
+        // The pause menu
+        pauseGroup = NewGroup("PauseMenu");
+        Transform p = pauseGroup.transform;
+
+        AddImage(NewStretch("Dim", p, Vector2.zero, Vector2.zero), UiSprites.White, new Color(0f, 0f, 0f, 0.7f), false);
+
+        RectTransform panel = NewPanel("Panel", p, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800f, 1100f), PanelDark, Gold);
+
+        AddLabel(panel, "Title", "PAUSED", 110, Gold,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, 440f), new Vector2(700f, 150f), TextAnchor.MiddleCenter);
+
+        pauseScore = AddLabel(panel, "Score", "SCORE  0", 56, GoldBright,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, 320f), new Vector2(700f, 80f), TextAnchor.MiddleCenter);
+
+        pauseCoins = AddCoinChip(panel, "Coins", new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), new Vector2(460f, 110f));
+
+        AddButton(panel, "ResumeButton", "RESUME", new Vector2(0.5f, 0.5f), new Vector2(0f, 20f),
+            new Vector2(580f, 160f), true,
+            () =>
+            {
+                GameManager g = GameManager.Instance;
+                if (g == null) return;
+
+                SoundManager.Play(SoundManager.Sfx.Click);
+                g.Resume();
+            });
+
+        AddButton(panel, "RestartButton", "RESTART", new Vector2(0.5f, 0.5f), new Vector2(0f, -150f),
+            new Vector2(580f, 120f), false,
+            () =>
+            {
+                GameManager g = GameManager.Instance;
+                if (g != null) g.Restart();
+            });
+
+        AddButton(panel, "MenuButton", "MENU", new Vector2(0.5f, 0.5f), new Vector2(0f, -290f),
+            new Vector2(580f, 120f), false,
+            () =>
+            {
+                GameManager g = GameManager.Instance;
+                if (g != null) g.GoToMenu();
+            });
+
+        Button sound = AddButton(panel, "SoundButton", "SOUND: ON", new Vector2(0.5f, 0.5f), new Vector2(0f, -440f),
+            new Vector2(380f, 100f), false, () => SoundManager.ToggleMute());
+        pauseSoundLabel = sound.GetComponentInChildren<Text>();
+
+        // The 3-2-1 countdown after pressing resume
+        countdownGroup = NewGroup("Countdown");
+        Transform c = countdownGroup.transform;
+
+        AddImage(NewStretch("Dim", c, Vector2.zero, Vector2.zero), UiSprites.White, new Color(0f, 0f, 0f, 0.35f), false);
+
+        countdownRoot = NewRect("Number", c, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 400f));
+        countdownText = AddText(countdownRoot, "3", 320, GoldBright, TextAnchor.MiddleCenter, true);
+
+        AddLabel(c, "Ready", "GET READY", 64, TextLight,
+            new Vector2(0.5f, 0.5f), new Vector2(0f, -260f), new Vector2(800f, 100f), TextAnchor.MiddleCenter);
+    }
+
+    private Button AddPauseButton(Transform parent, UnityAction onClick)
+    {
+        RectTransform rt = NewRect("PauseButton", parent, new Vector2(1f, 1f), new Vector2(-100f, -100f), new Vector2(130f, 130f));
+
+        Image fill = AddImage(rt, UiSprites.Panel, ButtonDark, true);
+        fill.raycastTarget = true;
+
+        AddImage(NewStretch("Border", rt, Vector2.zero, Vector2.zero), UiSprites.Border, Gold, true);
+
+        // Two bars make the pause symbol
+        for (int side = -1; side <= 1; side += 2)
+        {
+            RectTransform bar = NewRect("Bar", rt, new Vector2(0.5f, 0.5f), new Vector2(side * 18f, 0f), new Vector2(20f, 60f));
+            AddImage(bar, UiSprites.White, GoldBright, false);
+        }
+
+        Button button = rt.gameObject.AddComponent<Button>();
+        StyleButton(button, fill);
+        button.onClick.AddListener(onClick);
+        return button;
+    }
+
+    private void UpdatePauseMenu(GameManager gm)
+    {
+        if (gm.Score != shownPauseScore)
+        {
+            shownPauseScore = gm.Score;
+            pauseScore.text = "SCORE  " + shownPauseScore;
+        }
+
+        SetCoins(pauseCoins, gm.Coins);
+
+        string soundText = SoundManager.IsMuted ? "SOUND: OFF" : "SOUND: ON";
+        if (pauseSoundLabel.text != soundText) pauseSoundLabel.text = soundText;
+    }
+
+    private void UpdateCountdown(GameManager gm)
+    {
+        int number = gm.ResumeNumber;
+
+        if (number != shownCountdown)
+        {
+            shownCountdown = number;
+            countdownText.text = number.ToString();
+        }
+
+        // Each number starts big and shrinks
+        float secondsLeft = gm.ResumeSecondsLeft;
+        float progress = Mathf.Ceil(secondsLeft) - secondsLeft;
+        countdownRoot.localScale = Vector3.one * (1.25f - 0.25f * progress);
     }
 
     // ---------- Game over ----------
@@ -700,6 +852,21 @@ public class GameUI : MonoBehaviour
         return AddText(rt, content, size, color, align, true);
     }
 
+    // The colours a button turns when it is pressed or switched off
+    private static void StyleButton(Button button, Graphic target)
+    {
+        button.targetGraphic = target;
+
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = Color.white;
+        colors.selectedColor = Color.white;
+        colors.pressedColor = new Color(0.70f, 0.70f, 0.70f, 1f);
+        colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.85f);
+        colors.fadeDuration = 0.08f;
+        button.colors = colors;
+    }
+
     private Button AddButton(Transform parent, string name, string label, Vector2 anchor, Vector2 position,
         Vector2 size, bool primary, UnityAction onClick)
     {
@@ -716,17 +883,7 @@ public class GameUI : MonoBehaviour
             TextAnchor.MiddleCenter, !primary);
 
         Button button = rt.gameObject.AddComponent<Button>();
-        button.targetGraphic = fill;
-
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = Color.white;
-        colors.selectedColor = Color.white;
-        colors.pressedColor = new Color(0.70f, 0.70f, 0.70f, 1f);
-        colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.85f);
-        colors.fadeDuration = 0.08f;
-        button.colors = colors;
-
+        StyleButton(button, fill);
         button.onClick.AddListener(onClick);
         return button;
     }

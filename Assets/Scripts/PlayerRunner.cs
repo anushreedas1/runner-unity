@@ -131,6 +131,13 @@ public class PlayerRunner : MonoBehaviour
             return;
         }
 
+        // Frozen while the game is paused, and swipes made now must not count
+        if (gm != null && gm.IsPaused)
+        {
+            swipeHandled = true;
+            return;
+        }
+
         // Blink while protected after a stumble or a broken shield
         bool blinkOff = gm != null && gm.IsInvulnerable && Mathf.FloorToInt(Time.time * 12f) % 2 == 1;
         SetVisible(!blinkOff);

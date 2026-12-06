@@ -17,6 +17,8 @@ public class GameManager : MonoBehaviour
     // Lets "Restart" skip the menu (this survives the scene reload)
     private static bool skipMenuOnLoad;
 
+    private const float ResumeCountdownSeconds = 3f;
+
     private struct SkinInfo
     {
         public readonly string Name;
@@ -49,6 +51,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float maxSpeed = 18f;
     [SerializeField] private float speedIncreasePerSecond = 0.08f;
     [SerializeField] private float stumbledSpeedFactor = 0.85f;
+    [Tooltip("A big screen at 60 fps feels faster than a phone, so PCs and the editor run a little slower. 1 = no change.")]
+    [SerializeField] private float desktopSpeedFactor = 0.8f;
 
     [Header("Monster")]
     [SerializeField] private float invulnerableTime = 1.5f;
@@ -66,6 +70,12 @@ public class GameManager : MonoBehaviour
     public GameState State { get; private set; }
     public bool IsPlaying => State == GameState.Playing;
     public bool IsGameOver => State == GameState.GameOver;
+
+    // Pausing: the game stays in the Playing state, but time stands still
+    public bool IsPaused { get; private set; }
+    public bool IsResuming => resumeTimer > 0f;
+    public float ResumeSecondsLeft => Mathf.Max(0f, resumeTimer);
+    public int ResumeNumber => Mathf.CeilToInt(resumeTimer);
 
     public bool IsStumbled { get; private set; }
     public bool IsInvulnerable => invulnerableTimer > 0f;
@@ -105,12 +115,18 @@ public class GameManager : MonoBehaviour
     public bool IsSkinOwned(int index) { return IsOwned(index); }
     public void BuyOrEquip(int index) { BuyOrEquipSkin(index); }
 
+    private float PlatformSpeedFactor
+    {
+        get { return Application.isMobilePlatform ? 1f : desktopSpeedFactor; }
+    }
+
     private float startZ;
     private float lastZ;
     private float scoreAccumulator;
     private float runTime;
     private float invulnerableTimer;
     private float stumbleTimer;
+    private float resumeTimer;
 
     private float magnetTimer;
     private float shieldTimer;
@@ -120,9 +136,12 @@ public class GameManager : MonoBehaviour
     {
         Instance = this;
 
+        // A restart reloads the scene, so make sure time is running again
+        Time.timeScale = 1f;
+
         BestScore = PlayerPrefs.GetInt("BestScore", 0);
         TotalCoins = PlayerPrefs.GetInt("TotalCoins", 0);
-        CurrentSpeed = startSpeed;
+        CurrentSpeed = startSpeed * PlatformSpeedFactor;
 
         SelectedSkin = Mathf.Clamp(PlayerPrefs.GetInt("SelectedSkin", 0), 0, skins.Length - 1);
         if (!IsOwned(SelectedSkin)) SelectedSkin = 0;
@@ -141,6 +160,20 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    void OnDestroy()
+    {
+        // Never leave time frozen behind
+        if (Instance == this) Time.timeScale = 1f;
+    }
+
+#if !UNITY_EDITOR
+    // Leaving the app (a call, the home button, another app) pauses the run
+    void OnApplicationPause(bool paused)
+    {
+        if (paused) Pause();
+    }
+#endif
+
     void Update()
     {
         if (player == null) return;
@@ -149,9 +182,12 @@ public class GameManager : MonoBehaviour
         HandleDebugKeys();
 #endif
 
+        HandlePauseKeys();
+        UpdateResumeCountdown();
+
         if (State == GameState.Playing)
         {
-            UpdateRun();
+            if (!IsPaused) UpdateRun();
         }
         else if (State == GameState.GameOver)
         {
@@ -176,7 +212,7 @@ public class GameManager : MonoBehaviour
         }
 
         float baseSpeed = Mathf.Min(maxSpeed, startSpeed + runTime * speedIncreasePerSecond);
-        CurrentSpeed = IsStumbled ? baseSpeed * stumbledSpeedFactor : baseSpeed;
+        CurrentSpeed = (IsStumbled ? baseSpeed * stumbledSpeedFactor : baseSpeed) * PlatformSpeedFactor;
 
         // Score grows with distance, and the 2x power-up doubles what is earned
         float z = player.position.z;
@@ -186,6 +222,52 @@ public class GameManager : MonoBehaviour
 
         Distance = Mathf.Max(0, Mathf.FloorToInt(z - startZ));
         Score = Mathf.FloorToInt(scoreAccumulator);
+    }
+
+    // ---------- Pause ----------
+
+    // Esc or P on a keyboard. On an Android phone, the Back button counts as Esc.
+    private void HandlePauseKeys()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
+
+        if (!kb.escapeKey.wasPressedThisFrame && !kb.pKey.wasPressedThisFrame) return;
+
+        if (State == GameState.Playing && !IsPaused) Pause();
+        else if (IsPaused && !IsResuming) Resume();
+    }
+
+    public void Pause()
+    {
+        if (State != GameState.Playing || IsPaused) return;
+
+        IsPaused = true;
+        resumeTimer = 0f;
+        Time.timeScale = 0f;
+    }
+
+    // Starts the 3-2-1 countdown. The game carries on when it reaches zero.
+    public void Resume()
+    {
+        if (!IsPaused || IsResuming) return;
+
+        resumeTimer = ResumeCountdownSeconds;
+    }
+
+    private void UpdateResumeCountdown()
+    {
+        if (!IsPaused || resumeTimer <= 0f) return;
+
+        // Time is frozen, so the countdown uses real time
+        resumeTimer -= Time.unscaledDeltaTime;
+
+        if (resumeTimer <= 0f)
+        {
+            resumeTimer = 0f;
+            IsPaused = false;
+            Time.timeScale = 1f;
+        }
     }
 
     // ---------- Called by the interface ----------
@@ -274,6 +356,9 @@ public class GameManager : MonoBehaviour
         if (State == GameState.GameOver) return;
 
         State = GameState.GameOver;
+        IsPaused = false;
+        resumeTimer = 0f;
+        Time.timeScale = 1f;
 
         IsNewBest = Score > BestScore && Score > 0;
         if (IsNewBest)
@@ -289,12 +374,14 @@ public class GameManager : MonoBehaviour
 
     public void Restart()
     {
+        Time.timeScale = 1f;
         skipMenuOnLoad = true;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void GoToMenu()
     {
+        Time.timeScale = 1f;
         skipMenuOnLoad = false;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
