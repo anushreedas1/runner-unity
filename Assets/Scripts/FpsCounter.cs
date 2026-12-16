@@ -1,10 +1,10 @@
 using UnityEngine;
 
 // Shows the frame rate, and the slowest single frame of the last few seconds,
-// in the bottom left corner. Set Visible to false before you release the game.
+// in the bottom left corner. Set Visible to true while testing, and false for a release.
 public class FpsCounter : MonoBehaviour
 {
-    private static readonly bool Visible = true;
+    private static readonly bool Visible = false;
 
     private float smoothedFps = 30f;
     private float worstFrame;
