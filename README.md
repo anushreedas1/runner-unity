@@ -2,6 +2,12 @@
 
 A 3D endless runner for Android, built from scratch in Unity 6. You run along a ruined stone causeway above a misty abyss, dodging boulders, water, fire jets and stone pillars, with a monster on your heels. Collect coins, grab power-ups and see how far you can get.
 
+[![Download the Android APK](https://img.shields.io/badge/Download-Android%20APK-e8bb55?style=for-the-badge&logo=android&logoColor=black)](https://github.com/anushreedas1/runner-unity/releases/latest/download/runner.apk)
+
+**Direct download link:** https://github.com/anushreedas1/runner-unity/releases/latest/download/runner.apk
+
+All versions and release notes are on the [Releases page](https://github.com/anushreedas1/runner-unity/releases).
+
 <p>
   <img src="docs/menu.png" width="23%" />
   <img src="docs/gameplay.png" width="23%" />
@@ -9,11 +15,13 @@ A 3D endless runner for Android, built from scratch in Unity 6. You run along a 
   <img src="docs/gameover.png" width="23%" />
 </p>
 
-## Download
+## How to install
 
-Get the latest APK from the [Releases page](../../releases/latest).
+1. Open the download link on your Android phone, or tap the button above
+2. Open the downloaded file, and allow installs from your browser when asked
+3. If Android shows a Play Protect warning, choose **Install anyway**. The game isn't from the Play Store.
 
-To install it on an Android phone, open the downloaded file and allow installs from your browser or file manager when asked. Android may show a Play Protect warning, because the game isn't from the Play Store.
+The game is Android only, so it won't install on an iPhone.
 
 ## Gameplay
 
